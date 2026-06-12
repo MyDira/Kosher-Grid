@@ -4,6 +4,8 @@ import { getSetting } from './db/mappers';
 import { authRoutes, requireAdmin, sessionMiddleware } from './auth';
 import { restaurantsRoutes } from './routes/restaurants';
 import { suggestionsRoutes } from './routes/suggestions';
+import { adminRoutes } from './routes/admin';
+import { ZodError } from 'zod';
 
 export interface AppOptions {
   dbPath: string;
@@ -33,11 +35,12 @@ export function buildApp(opts: AppOptions) {
   app.use('/api', suggestionsRoutes(db));
 
   app.use('/api/admin', authRoutes());
-
-  // Placeholder gate so unauthenticated /api/admin/* data requests 401 before routes exist.
-  app.use('/api/admin', requireAdmin);
+  app.use('/api/admin', requireAdmin, adminRoutes(db, opts.uploadsDir));
 
   app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+    if (err instanceof ZodError) {
+      return res.status(400).json({ error: err.issues[0]?.message ?? 'Invalid request' });
+    }
     console.error(err);
     res.status(500).json({ error: err.message || 'Internal server error' });
   });
