@@ -2,6 +2,8 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { createDb, type DB } from './db';
 import { getSetting } from './db/mappers';
 import { authRoutes, requireAdmin, sessionMiddleware } from './auth';
+import { restaurantsRoutes } from './routes/restaurants';
+import { suggestionsRoutes } from './routes/suggestions';
 
 export interface AppOptions {
   dbPath: string;
@@ -26,6 +28,9 @@ export function buildApp(opts: AppOptions) {
       showTrustPublic: getSetting(db, 'show_trust_public', 'false') === 'true',
     });
   });
+
+  app.use('/api', restaurantsRoutes(db));
+  app.use('/api', suggestionsRoutes(db));
 
   app.use('/api/admin', authRoutes());
 
